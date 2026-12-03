@@ -33,7 +33,7 @@ Install the extension (see [Install](#install)), then open **ReviewMate** from t
 
 ## Review a GitHub pull request
 
-When a repo's `origin` is a GitHub remote, a **Pull Requests** section appears in the ReviewMate sidebar listing the open PRs, most recently updated first, up to 200. In a workspace with several repositories, each gets its own section, and `repo:<name>` in the filter narrows the list to one. Click one to review it. You can also run **ReviewMate: Review Pull Request** (or pick it from **Select Diff Source**), which signs you in with VS Code's built-in GitHub sign-in the first time, lists the open PRs, and also accepts a PR URL or number. Either way it:
+When a repo's `origin` is a GitHub remote, a **Pull Requests** section appears in the ReviewMate sidebar listing the open PRs, most recently updated first, up to 200. In a workspace with several repositories, each gets its own section, and `repo:<name>` in the filter narrows the list to one. Click one to review it. You can also run **ReviewMate: Review Pull Request** (or pick it from **Select Diff Source**), which signs you in with VS Code's built-in GitHub sign-in the first time, lists the open PRs with the one for your checked-out branch first, and also accepts a PR URL or number. Either way it:
 
 - fetches the PR head and base **in place** (into hidden refs under `refs/agentic-review/`), so your working tree, index, and current branch are never touched.
 - renders `base...head` in the usual diff UI, with a header pill showing the source and target branches and a card with the PR title, state, and description.

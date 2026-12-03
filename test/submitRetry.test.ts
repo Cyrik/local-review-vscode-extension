@@ -138,6 +138,7 @@ class FlakyClient implements GithubWriteClient {
       baseRef: 'main',
       baseSha: 'base',
       headRef: 'feat',
+      fromFork: false,
       headSha: 'head',
     };
   }

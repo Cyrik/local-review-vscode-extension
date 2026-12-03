@@ -89,3 +89,38 @@ test('a reply is read from the comment GitHub created for it', async () => {
   assert.equal(reply.id, 77);
   assert.equal(reply.nodeId, 'PRRC_reply');
 });
+
+test('a listed pull request names its head branch and whether that branch is in a fork', async () => {
+  // Hand-written in the shape of GitHub's pull request list, with only the fields the client reads.
+  const listed = (number: number, ref: string, headRepo: { owner: { login: string } } | null) => ({
+    number,
+    title: `Change ${number}`,
+    user: { login: 'octocat' },
+    state: 'open',
+    html_url: `https://github.com/o/r/pull/${number}`,
+    updated_at: '2026-07-01T00:00:00Z',
+    draft: false,
+    requested_reviewers: [],
+    requested_teams: [],
+    head: { ref, repo: headRepo },
+  });
+  fakeFetch(() => ({
+    body: [
+      listed(3, 'my-feature', { owner: { login: 'O' } }), // the repository itself: GitHub logins ignore case
+      listed(2, 'main', { owner: { login: 'contributor' } }),
+      listed(1, 'patch-1', null), // the fork was deleted after the request was opened
+    ],
+  }));
+  const client = createGithubClient({ token: 't', providerId: 'github' });
+
+  const prs = await client.listPullRequests(repo);
+
+  assert.deepEqual(
+    prs.map((p) => ({ number: p.number, headRef: p.headRef, fromFork: p.fromFork })),
+    [
+      { number: 3, headRef: 'my-feature', fromFork: false },
+      { number: 2, headRef: 'main', fromFork: true },
+      { number: 1, headRef: 'patch-1', fromFork: true },
+    ],
+  );
+});

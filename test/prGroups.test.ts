@@ -12,6 +12,8 @@ const pr = (number: number, author: string, isDraft = false): PullRequestSummary
   url: `https://github.com/o/r/pull/${number}`,
   updatedAt: '2026-07-01T00:00:00Z',
   isDraft,
+  headRef: `change-${number}`,
+  fromFork: false,
 });
 
 const sections: PrSection[] = [

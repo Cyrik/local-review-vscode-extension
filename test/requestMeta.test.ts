@@ -39,6 +39,7 @@ function fetched(over: Partial<PullRequestDetail> = {}): PullRequestDetail {
     baseRef: 'main',
     baseSha: 'base1',
     headRef: 'feat/thing',
+    fromFork: false,
     headSha: 'head1',
     ...over,
   };

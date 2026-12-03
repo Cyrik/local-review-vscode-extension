@@ -115,6 +115,7 @@ export class FakeGithub implements GithubWriteClient {
       baseRef: 'main',
       baseSha: 'base',
       headRef: 'feat',
+      fromFork: false,
       headSha: this.headSha,
     };
   }

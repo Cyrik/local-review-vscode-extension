@@ -147,7 +147,19 @@ class FakeClient implements GithubWriteClient {
     this.reactions.push({ subjectId, content, add: false });
   }
   async listPullRequests(): Promise<PullRequestSummary[]> {
-    return [{ number: 1, title: 'PR', author: 'a', state: 'open', url: 'u', updatedAt: 't', isDraft: false }];
+    return [
+      {
+        number: 1,
+        title: 'PR',
+        author: 'a',
+        state: 'open',
+        url: 'u',
+        updatedAt: 't',
+        isDraft: false,
+        headRef: 'feat',
+        fromFork: false,
+      },
+    ];
   }
   async getPullRequest(): Promise<PullRequestDetail> {
     return {
@@ -162,6 +174,7 @@ class FakeClient implements GithubWriteClient {
       baseRef: 'main',
       baseSha: 'base',
       headRef: 'feat',
+      fromFork: false,
       headSha: 'head',
     };
   }

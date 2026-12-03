@@ -24,7 +24,7 @@ async function isUnbornHead(repoRoot: string): Promise<boolean> {
 }
 
 /** The current branch name, or null when HEAD is detached. Works on an unborn HEAD (points at a not-yet-created branch). */
-async function currentBranch(repoRoot: string): Promise<string | null> {
+export async function currentBranch(repoRoot: string): Promise<string | null> {
   try {
     const b = (await git(repoRoot, ['symbolic-ref', '--short', 'HEAD'])).trim();
     return b || null;

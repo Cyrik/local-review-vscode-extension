@@ -284,6 +284,11 @@ const reviewerLogins = (requested: { login: string }[] | null | undefined): stri
 // enough to identify it here (the response carries no org of its own).
 const teamSlugs = (requested: { slug: string }[] | null | undefined): string[] => (requested ?? []).map((t) => t.slug);
 
+// Whether a pull request's head branch lives outside `repo`, the repository the request targets. GitHub
+// reports no head repository once a fork is deleted. `repo` itself still exists, so a missing head is a fork's.
+const headIsFork = (repo: RemoteRepoRef, headRepo: { owner: { login: string } } | null | undefined): boolean =>
+  headRepo == null || headRepo.owner.login.toLowerCase() !== repo.owner.toLowerCase();
+
 class OctokitClient implements GithubWriteClient {
   constructor(
     private readonly kit: Octokit,
@@ -329,6 +334,8 @@ class OctokitClient implements GithubWriteClient {
           url: pr.html_url,
           updatedAt: pr.updated_at,
           isDraft: pr.draft ?? false,
+          headRef: pr.head.ref,
+          fromFork: headIsFork(repo, pr.head.repo),
           reviewers: reviewerLogins(pr.requested_reviewers),
           reviewerTeams: teamSlugs(pr.requested_teams),
         });
@@ -341,7 +348,7 @@ class OctokitClient implements GithubWriteClient {
   async getPullRequest(repo: RemoteRepoRef, number: number): Promise<PullRequestDetail> {
     const { data: pr } = await this.kit.rest.pulls.get({ owner: repo.owner, repo: repo.repo, pull_number: number });
     const headRepo = pr.head.repo;
-    const isFork = headRepo != null && headRepo.owner.login.toLowerCase() !== repo.owner.toLowerCase();
+    const fromFork = headIsFork(repo, headRepo);
     return {
       number: pr.number,
       title: pr.title,
@@ -350,14 +357,16 @@ class OctokitClient implements GithubWriteClient {
       url: pr.html_url,
       updatedAt: pr.updated_at,
       isDraft: pr.draft ?? false,
+      headRef: pr.head.ref,
+      fromFork,
       reviewers: reviewerLogins(pr.requested_reviewers),
       reviewerTeams: teamSlugs(pr.requested_teams),
       body: pr.body ?? '', // GitHub sends null for an empty description; normalize to an empty string
       baseRef: pr.base.ref,
       baseSha: pr.base.sha,
-      headRef: pr.head.ref,
       headSha: pr.head.sha,
-      headRepo: isFork && headRepo ? { host: repo.host, owner: headRepo.owner.login, repo: headRepo.name } : undefined,
+      headRepo:
+        fromFork && headRepo ? { host: repo.host, owner: headRepo.owner.login, repo: headRepo.name } : undefined,
     };
   }
 

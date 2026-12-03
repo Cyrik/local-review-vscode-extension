@@ -9,7 +9,7 @@ import { FilesView } from './webview/filesView';
 import { CommentsView } from './webview/commentsView';
 import { ReviewsView } from './webview/reviewsView';
 import { ReviewPanel } from './webview/ReviewPanel';
-import { hasRelevantChange, listBranches } from './git/git';
+import { currentBranch, hasRelevantChange, listBranches } from './git/git';
 import { watchRepoChanges } from './git/watch';
 import { startMcpServer, type McpServerHandle } from './mcp/server';
 import { claudeRegisterCommand } from './mcp/connect';
@@ -34,6 +34,7 @@ import type { ReviewProvider, RemoteRepoRef, PullRequestSummary } from './review
 import type { ThreadSet } from './webview/commentsView';
 import { formatPrFilter, parsePrFilter } from './review/prFilter';
 import { groupPullRequests, groupTotals, type PrSection } from './review/prGroups';
+import { splitByBranch } from './review/prBranch';
 import { reposForRemote } from './review/repoResolve';
 import { applyCommentFilter, formatCommentFilter, parseCommentFilter } from './review/commentFilter';
 import type { CommentGroupBy, CommentSortBy } from './review/commentGroups';
@@ -621,7 +622,7 @@ async function reviewPullRequest(
     void vscode.window.showInformationMessage('ReviewMate: sign in to GitHub to review a pull request.');
     return;
   }
-  const picked = await pickPullRequest(remote.provider, remote.repo);
+  const picked = await pickPullRequest(remote.provider, remote.repo, await currentBranch(session.repoRoot));
   if (!picked) return;
   const target = picked.repo ? await sessionForRemote(workspace, session, remote.repo, picked.repo) : session;
   if (!target) return;
@@ -958,12 +959,15 @@ function summarizeCounts(c: SubmitCounts): string {
 }
 
 /**
- * A QuickPick of open PRs that also accepts a typed number or full PR URL. A URL also names its repository,
- * which is returned so the caller can open it in the right one.
+ * A QuickPick of open PRs that also accepts a typed number or full PR URL. The pull requests opened from
+ * `branch`, the one checked out locally (null on a detached HEAD), are listed first, marked, and set off from
+ * the rest by a line. A URL also names its repository, which is returned so the caller can open it in the
+ * right one.
  */
 async function pickPullRequest(
   provider: ReviewProvider,
   repo: RemoteRepoRef,
+  branch: string | null,
 ): Promise<{ number: number; repo?: { host: string; owner: string; repo: string } } | undefined> {
   const qp = vscode.window.createQuickPick<vscode.QuickPickItem & { number?: number }>();
   qp.title = 'Review a pull request';
@@ -983,11 +987,19 @@ async function pickPullRequest(
   provider
     .listRequests(repo)
     .then((prs) => {
-      open = prs.map((p) => ({
+      const { forBranch, others } = splitByBranch(prs, branch);
+      const item = (p: PullRequestSummary, mark = ''): vscode.QuickPickItem & { number: number } => ({
         label: `#${p.number} ${p.title}`,
-        description: `${p.author} · ${p.state}${p.isDraft ? ' · draft' : ''}`,
+        description: `${p.author} · ${p.state}${p.isDraft ? ' · draft' : ''}${mark}`,
         number: p.number,
-      }));
+      });
+      // The mark says which ones are the branch's even while a typed filter reorders the list.
+      const line = { label: '', kind: vscode.QuickPickItemKind.Separator };
+      open = [
+        ...forBranch.map((p) => item(p, ' · current branch')),
+        ...(forBranch.length && others.length ? [line] : []),
+        ...others.map((p) => item(p)),
+      ];
       render();
     })
     .catch(() => {

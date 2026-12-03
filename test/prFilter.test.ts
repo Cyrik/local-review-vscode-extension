@@ -19,6 +19,8 @@ const pr = (over: Partial<PullRequestSummary> & { number: number }): PullRequest
   url: `https://github.com/o/r/pull/${over.number}`,
   updatedAt: '2026-07-01T00:00:00Z',
   isDraft: false,
+  headRef: `change-${over.number}`,
+  fromFork: false,
   ...over,
 });
 

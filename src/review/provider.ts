@@ -17,6 +17,8 @@ export interface PullRequestSummary {
   url: string;
   updatedAt: string; // ISO
   isDraft: boolean;
+  headRef: string; // head branch name
+  fromFork: boolean; // the head branch lives in another repository than the one the request targets
   reviewers?: string[]; // logins a review is requested from, by name
   reviewerTeams?: string[]; // slugs of teams a review is requested from, in the repo's own org
 }
@@ -26,7 +28,6 @@ export interface PullRequestDetail extends PullRequestSummary {
   body: string; // the request description (markdown); empty string when there is none
   baseRef: string; // base branch name
   baseSha: string; // three-dot diff base
-  headRef: string; // head branch name (display)
   headSha: string; // reviewed head commit
   headRepo?: RemoteRepoRef; // head repository when it differs from base (a fork)
 }
